@@ -97,7 +97,7 @@ from app.main import app  # noqa: E402
 from app.db.session import _init  # noqa: E402
 from app.routes import github_webhook as hook  # noqa: E402
 
-SECRET = "test-secret"
+SECRET = os.environ["GITHUB_WEBHOOK_SECRET"]  # whatever the engine was configured with (setdefault above)
 client = TestClient(app, raise_server_exceptions=False)
 
 db = _init()()

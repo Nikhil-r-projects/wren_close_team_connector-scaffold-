@@ -81,10 +81,9 @@ before changing code. Architecture and rationale: `docs/scaffold-technical-resea
 
 CI (`.github/workflows/ci.yml`) runs on every push:
 
-- **engine-pure** — every harness's pure sections (database legs skip loudly)
-- **engine-db** — the same harnesses against a fresh Postgres + pgvector, bootstrapped from zero
+- **engine** — every engine harness against a fresh Postgres + pgvector, bootstrapped from zero (database legs run)
 - **dashboard** — `npm test` (vitest) + `npm run build` (tsc + vite)
-- **plugin** — strict typecheck, `verify_plugin.ts`, acceptance runner self-test
+- **plugin** — strict typecheck, `verify_plugin.ts`, MCP SDK interop, acceptance runner self-test
 
 Locally: see the Build / test section of `AGENTS.md`.
 

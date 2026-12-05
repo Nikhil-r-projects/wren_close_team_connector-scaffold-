@@ -1,6 +1,6 @@
 # Scaffold CI — every harness the repo already has, on every push and PR.
-# engine-pure:  harness sections that need no database (DB legs SKIP loudly)
-# engine-db:    the same harnesses against a throwaway Postgres + pgvector (DB legs RUN)
+# engine:       every engine harness against a throwaway Postgres + pgvector, bootstrapped from zero
+#               (most harnesses import the app, which needs DATABASE_URL — so a real DB is the honest setup)
 # dashboard:    vitest + typecheck + production build
 # plugin:       strict typecheck + offline verification harnesses
 name: ci
@@ -9,24 +9,7 @@ on:
   pull_request:
 
 jobs:
-  engine-pure:
-    runs-on: ubuntu-latest
-    defaults: { run: { working-directory: engine } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip, cache-dependency-path: engine/requirements.txt }
-      - run: pip install -r requirements.txt
-      - name: smoke
-        run: python -c "from starlette.testclient import TestClient; from app.main import app; print(TestClient(app).get('/health').json())"
-      - name: harnesses (no database)
-        run: |
-          set -e
-          for t in test_client_fork test_day2 test_day3 test_day4b test_day5 test_phase2 test_phase3 test_phase4 test_phase5 test_auth test_deploy test_jwks; do
-            echo "::group::$t"; python -m tests.$t; echo "::endgroup::"
-          done
-
-  engine-db:
+  engine:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: engine } }
     services:
@@ -38,8 +21,7 @@ jobs:
           --health-cmd "pg_isready -U scaffold" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       DATABASE_URL: postgresql+psycopg://scaffold:scaffold@localhost:5432/scaffold
-      GITHUB_WEBHOOK_SECRET: ci-webhook-secret
-      SCAFFOLD_TEAM_LLM_KEY: ci-not-a-real-key
+      # harnesses set their own test secrets (GITHUB_WEBHOOK_SECRET, SUPABASE_JWT_SECRET, …) — don't override them
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -50,7 +32,7 @@ jobs:
       - name: harnesses (database legs run)
         run: |
           set -e
-          for t in test_client_fork test_day2 test_day4b test_day5 test_phase2 test_phase3 test_phase4 test_phase5 test_auth test_deploy test_jwks; do
+          for t in test_client_fork test_day2 test_day3 test_day4b test_day5 test_phase2 test_phase3 test_phase4 test_phase5 test_auth test_deploy test_jwks; do
             echo "::group::$t"; python -m tests.$t; echo "::endgroup::"
           done
 
@@ -79,6 +61,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: npm ci
+      - run: pip install "mcp>=2.0"   # the acceptance runner and SDK interop test speak real MCP
       - run: npm run typecheck
       - run: node tests/verify_plugin.ts
+      - run: python tests/mcp_sdk_interop.py
       - run: python tests/acceptance_live.py --self-test

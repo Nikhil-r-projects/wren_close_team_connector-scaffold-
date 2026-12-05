@@ -6,8 +6,7 @@ Built:
 - **README** — the repo's README was a single heading. Now: what Scaffold is, architecture sketch, feature table,
   self-host quick start (Supabase or the bundled `local-db` Postgres), how to connect a teammate (Scaffold client or
   plain MCP config in Claude Code / Cursor), repo map, the rules the code keeps, license/NOTICE pointer.
-- **CI** (`.github/workflows/ci.yml`, new) — four jobs on every push/PR: `engine-pure` (every harness, DB legs skip
-  loudly), `engine-db` (same harnesses against a fresh `pgvector/pgvector:pg16` service, bootstrapped from zero with
+- **CI** (`.github/workflows/ci.yml`, new) — three jobs on every push/PR: `engine` (every harness against a fresh `pgvector/pgvector:pg16` service, bootstrapped from zero with
   `bootstrap_db --lenient` — so the DB legs finally run on every change, not only on one laptop), `dashboard`
   (`npm test` + `npm run build`), `plugin` (typecheck, `verify_plugin.ts`, acceptance self-test).
 - **Dashboard code-splitting** (open item from the 2026-10-04 entry: ~593 kB single bundle) — project pages are
