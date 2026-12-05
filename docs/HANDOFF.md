@@ -24,7 +24,7 @@ Not verified here: this sandbox has no package network, so the engine/dashboard/
 the new CI is the verification; read its result on the PR before merging. No frozen contract, route, table, MCP tool
 or env var was renamed. No new engine env vars.
 
-Next: if `engine-db` exposes harness assumptions that only held on the Supabase project (RLS roles, realtime
+Next: if the `engine` CI job exposes harness assumptions that only held on the Supabase project (RLS roles, realtime
 publication), fix them in the harness, not by weakening the check; then the remaining manual items from 2026-10-04
 (GitHub OAuth round-trip, TUI driven in a real terminal).
 
