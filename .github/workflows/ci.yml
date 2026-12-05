@@ -61,7 +61,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: npm ci
-      - run: pip install "mcp>=2.0"   # the acceptance runner and SDK interop test speak real MCP
+      - run: pip install -r ../engine/requirements.txt   # real mcp SDK + the engine modules the interop test imports
       - run: npm run typecheck
       - run: node tests/verify_plugin.ts
       - run: python tests/mcp_sdk_interop.py
