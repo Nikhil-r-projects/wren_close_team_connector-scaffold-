@@ -12,14 +12,32 @@ import ProjectListPage from "./pages/ProjectListPage";
 import CreateProjectPage from "./pages/CreateProjectPage";
 import JoinPage from "./pages/JoinPage";
 import ProjectLayout from "./pages/ProjectLayout";
-import OverviewPage from "./pages/OverviewPage";
-import TasksPage from "./pages/TasksPage";
-import TeamPage from "./pages/TeamPage";
-import EnvironmentPage from "./pages/EnvironmentPage";
-import DecisionsPage from "./pages/DecisionsPage";
-import ContractsPage from "./pages/ContractsPage";
-import ActivityPage from "./pages/ActivityPage";
-import SettingsPage from "./pages/SettingsPage";
+import { lazy, Suspense, type ReactNode } from "react";
+
+// Project pages are code-split: the first paint (login / project list) no longer
+// downloads every project screen. Each page is a default export, so lazy() works as-is.
+const OverviewPage = lazy(() => import("./pages/OverviewPage"));
+const TasksPage = lazy(() => import("./pages/TasksPage"));
+const TeamPage = lazy(() => import("./pages/TeamPage"));
+const EnvironmentPage = lazy(() => import("./pages/EnvironmentPage"));
+const DecisionsPage = lazy(() => import("./pages/DecisionsPage"));
+const ContractsPage = lazy(() => import("./pages/ContractsPage"));
+const ActivityPage = lazy(() => import("./pages/ActivityPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="app-center" role="status">
+          Loading…
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 /** Signed-in-only gate. Remembers where the user was heading. */
 function RequireAuth() {
@@ -52,14 +70,14 @@ export default function App() {
         <Route path="/join" element={<JoinPage />} />
         <Route path="/projects/:projectId" element={<ProjectLayout />}>
           <Route index element={<Navigate to="overview" replace />} />
-          <Route path="overview" element={<OverviewPage />} />
-          <Route path="tasks" element={<TasksPage />} />
-          <Route path="team" element={<TeamPage />} />
-          <Route path="environment" element={<EnvironmentPage />} />
-          <Route path="decisions" element={<DecisionsPage />} />
-          <Route path="contracts" element={<ContractsPage />} />
-          <Route path="activity" element={<ActivityPage />} />
-          <Route path="settings" element={<SettingsPage />} />
+          <Route path="overview" element={<Page><OverviewPage /></Page>} />
+          <Route path="tasks" element={<Page><TasksPage /></Page>} />
+          <Route path="team" element={<Page><TeamPage /></Page>} />
+          <Route path="environment" element={<Page><EnvironmentPage /></Page>} />
+          <Route path="decisions" element={<Page><DecisionsPage /></Page>} />
+          <Route path="contracts" element={<Page><ContractsPage /></Page>} />
+          <Route path="activity" element={<Page><ActivityPage /></Page>} />
+          <Route path="settings" element={<Page><SettingsPage /></Page>} />
         </Route>
       </Route>
       <Route
