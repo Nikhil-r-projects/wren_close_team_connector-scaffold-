@@ -90,9 +90,9 @@ SCAFFOLD_RATE_LIMIT_ENABLED, SCAFFOLD_RATE_LIMIT_AUTH_PER_MINUTE,
 SCAFFOLD_RATE_LIMIT_REASON_PER_MINUTE, SCAFFOLD_RATE_LIMIT_SECRET_PER_MINUTE,
 SCAFFOLD_TRUST_PROXY
 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_ENGINE_URL
-SCAFFOLD_ENGINE_URL, SCAFFOLD_TOKEN
+SCAFFOLD_ENGINE_URL, SCAFFOLD_TOKEN, SCAFFOLD_PROJECT_ID
 ```
-(Supabase Auth JWTs are verified via the JWKS derived from `SUPABASE_URL` (ES256/RS256, selected by `kid`, cached); `SUPABASE_JWT_SECRET` is legacy HS256 only; with neither set -> 503 fail-closed. `SCAFFOLD_CORS_ORIGINS` = comma-separated browser origins, empty = wildcard dev-only. `SCAFFOLD_BOOTSTRAP_ACCOUNT_IDS` = DEV/SEED only, auto-promotes listed Supabase user ids to owner. `SCAFFOLD_TOKEN` = the plugin's PAT, sent as `Authorization: Bearer` on every MCP call. `SCAFFOLD_ENV=production` makes startup config validation fatal; `SCAFFOLD_LOG_FORMAT`/`LEVEL` control structured logs; `SCAFFOLD_RATE_LIMIT_*` tune the in-process limiter (see `docs/OPERATIONS.md`); `SCAFFOLD_TRUST_PROXY=1` only behind Fly/Railway.)
+(Supabase Auth JWTs are verified via the JWKS derived from `SUPABASE_URL` (ES256/RS256, selected by `kid`, cached); `SUPABASE_JWT_SECRET` is legacy HS256 only; with neither set -> 503 fail-closed. `SCAFFOLD_CORS_ORIGINS` = comma-separated browser origins, empty = wildcard dev-only. `SCAFFOLD_BOOTSTRAP_ACCOUNT_IDS` = DEV/SEED only, auto-promotes listed Supabase user ids to owner. `SCAFFOLD_TOKEN` = the plugin's PAT, sent as `Authorization: Bearer` on every MCP call. `SCAFFOLD_PROJECT_ID` = client-side override of the `.scaffold/project.json` binding's project (CI / smoke runs; sent as `x-scaffold-project`), see `docs/SCAFFOLD_BINDING.md`. `SCAFFOLD_ENV=production` makes startup config validation fatal; `SCAFFOLD_LOG_FORMAT`/`LEVEL` control structured logs; `SCAFFOLD_RATE_LIMIT_*` tune the in-process limiter (see `docs/OPERATIONS.md`); `SCAFFOLD_TRUST_PROXY=1` only behind Fly/Railway.)
 
 ## Tech stack — do not substitute without asking a human
 

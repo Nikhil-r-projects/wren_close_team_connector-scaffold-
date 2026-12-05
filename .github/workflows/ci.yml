@@ -1,0 +1,84 @@
+# Scaffold CI — every harness the repo already has, on every push and PR.
+# engine-pure:  harness sections that need no database (DB legs SKIP loudly)
+# engine-db:    the same harnesses against a throwaway Postgres + pgvector (DB legs RUN)
+# dashboard:    vitest + typecheck + production build
+# plugin:       strict typecheck + offline verification harnesses
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  engine-pure:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: engine } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: engine/requirements.txt }
+      - run: pip install -r requirements.txt
+      - name: smoke
+        run: python -c "from starlette.testclient import TestClient; from app.main import app; print(TestClient(app).get('/health').json())"
+      - name: harnesses (no database)
+        run: |
+          set -e
+          for t in test_client_fork test_day2 test_day3 test_day4b test_day5 test_phase2 test_phase3 test_phase4 test_phase5 test_auth test_deploy test_jwks; do
+            echo "::group::$t"; python -m tests.$t; echo "::endgroup::"
+          done
+
+  engine-db:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: engine } }
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: scaffold, POSTGRES_PASSWORD: scaffold, POSTGRES_DB: scaffold }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U scaffold" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://scaffold:scaffold@localhost:5432/scaffold
+      GITHUB_WEBHOOK_SECRET: ci-webhook-secret
+      SCAFFOLD_TEAM_LLM_KEY: ci-not-a-real-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: engine/requirements.txt }
+      - run: pip install -r requirements.txt
+      - name: bootstrap a fresh database (plain Postgres → --lenient skips Supabase-only statements)
+        run: python -m app.scripts.bootstrap_db --lenient && python -m app.scripts.migrate --status
+      - name: harnesses (database legs run)
+        run: |
+          set -e
+          for t in test_client_fork test_day2 test_day4b test_day5 test_phase2 test_phase3 test_phase4 test_phase5 test_auth test_deploy test_jwks; do
+            echo "::group::$t"; python -m tests.$t; echo "::endgroup::"
+          done
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: dashboard } }
+    env:
+      VITE_ENGINE_URL: https://engine.example.invalid
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: dashboard/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  plugin:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: opencode-plugin } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: opencode-plugin/package-lock.json }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: node tests/verify_plugin.ts
+      - run: python tests/acceptance_live.py --self-test

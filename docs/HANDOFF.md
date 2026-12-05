@@ -1,5 +1,36 @@
 # HANDOFF
 
+## 2026-12-05 — Repo completion pass + Wren bridge (branch `day13-cl-complete-and-wren`)
+
+Built:
+- **README** — the repo's README was a single heading. Now: what Scaffold is, architecture sketch, feature table,
+  self-host quick start (Supabase or the bundled `local-db` Postgres), how to connect a teammate (Scaffold client or
+  plain MCP config in Claude Code / Cursor), repo map, the rules the code keeps, license/NOTICE pointer.
+- **CI** (`.github/workflows/ci.yml`, new) — four jobs on every push/PR: `engine-pure` (every harness, DB legs skip
+  loudly), `engine-db` (same harnesses against a fresh `pgvector/pgvector:pg16` service, bootstrapped from zero with
+  `bootstrap_db --lenient` — so the DB legs finally run on every change, not only on one laptop), `dashboard`
+  (`npm test` + `npm run build`), `plugin` (typecheck, `verify_plugin.ts`, acceptance self-test).
+- **Dashboard code-splitting** (open item from the 2026-10-04 entry: ~593 kB single bundle) — project pages are
+  `React.lazy` + `Suspense` with the existing `app-center` loading state; `vite.config.ts` splits long-lived vendor
+  chunks (react / router / react-query / supabase). No behaviour change; list/create/join pages stay eager.
+- **Env naming** (open item: wizard shows `SCAFFOLD_PROJECT_ID`) — the plugin and fork already read it
+  (`.scaffold/project.json` override, sent as `x-scaffold-project`); it was only missing from the AGENTS.md env list.
+  Added there. No code change.
+- **Wren bridge (client-side only, no engine change)** — Wren (`wren team connect|push|pull`) reuses this repo's
+  binding file and credential lookup and calls only frozen routes (contracts, tasks, decisions, members,
+  coordination, recommendations/next) with the PAT. Idempotent pushes (method+route for contracts, Wren task id for
+  tasks). Documented in the README.
+
+Not verified here: this sandbox has no package network, so the engine/dashboard/plugin suites were not run locally —
+the new CI is the verification; read its result on the PR before merging. No frozen contract, route, table, MCP tool
+or env var was renamed. No new engine env vars.
+
+Next: if `engine-db` exposes harness assumptions that only held on the Supabase project (RLS roles, realtime
+publication), fix them in the harness, not by weakening the check; then the remaining manual items from 2026-10-04
+(GitHub OAuth round-trip, TUI driven in a real terminal).
+
+---
+
 ## 2026-10-04 — Playwright smoke RUN against the live stack (branch `day11-bf-team-dashboard`, commit 9022d10)
 
 The one open verification item from the Phase 6.5 entry is CLOSED. Ran the real browser suite against the live local stack (engine already up on :8000 — /ready green incl. migration 0007; dashboard dev server started detached on :5173 via `npm run dev`, log at dashboard/dashboard-dev.log). Chromium installed via `npx playwright install chromium`. Test user created fresh through the real Supabase Auth signup (email confirmation OFF on this project) and verified engine-side: `GET /auth/me` → 200 with a new account id, 0 memberships.
